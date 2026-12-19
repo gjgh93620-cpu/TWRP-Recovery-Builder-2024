@@ -155,6 +155,17 @@ jobs:
         cd /usr/bin
         sudo ln -sf python2 python
 
+    - name: Apply Unisoc UMS DRM Patch
+      run: |
+        cd workspace
+        if [ -f ${{ github.event.inputs.DEVICE_PATH }}/prebuilt/sourcecode/patch.sh ]; then
+          echo "Applying Unisoc UMS legacy DRM patch..."
+          cd ${{ github.event.inputs.DEVICE_PATH }}/prebuilt/sourcecode
+          bash patch.sh
+        else
+          echo "No patch.sh found in device tree, skipping."
+        fi
+
     - name: Building Image 
       run: |
         cd workspace
@@ -162,6 +173,19 @@ jobs:
         export ALLOW_MISSING_DEPENDENCIES=true
         lunch ${{ env.DEVICE_MAKEFILE }}-eng && make clean && make ${{ github.event.inputs.BUILD_TARGET }}image -j$(nproc --all)
         echo "Done building your ${{ github.event.inputs.BUILD_TARGET }}.img"
+
+    - name: Restore Patched Source
+      if: always()
+      run: |
+        cd workspace
+        if [ -f ${{ github.event.inputs.DEVICE_PATH }}/prebuilt/sourcecode/recovery.sh ]; then
+          echo "Restoring original source files..."
+          cd ${{ github.event.inputs.DEVICE_PATH }}/prebuilt/sourcecode
+          bash recovery.sh
+        else
+          echo "No recovery.sh found in device tree, skipping."
+        fi
+      continue-on-error: true
       
     - name: Set Build Date # Output will be use in Release
       run: |
